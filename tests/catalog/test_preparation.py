@@ -25,6 +25,14 @@ setting = get_settings()
 # than a regression in this repository: too many requests, and the 5xx family.
 IGNORED_HTTP_STATUSES = frozenset({429, *range(500, 600)})
 
+# The Hub marks this repository disabled and denies downloads. Keep generating
+# its catalog entries, but skip live-data validation until it is available again.
+# https://huggingface.co/datasets/0x22almostEvil/multilingual-wikihow-qa-16k
+UNAVAILABLE_DATASET_PREPARATIONS = {
+    "cards/almost_evil_ml_qa.py": "WikiHow QA dataset is disabled on Hugging Face",
+    "cards/almost_evil_ml_qa_mulitlingual.py": "WikiHow QA dataset is disabled on Hugging Face",
+}
+
 project_dir = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
@@ -69,6 +77,15 @@ class TestCatalogPreparation(CatalogPreparationTestCase):
             tracemalloc.start()
 
             with self.subTest(file=file):
+                relative_file = os.path.relpath(
+                    file, os.path.join(project_dir, "prepare")
+                ).replace(os.sep, "/")
+                if relative_file in UNAVAILABLE_DATASET_PREPARATIONS:
+                    # Still exercise catalog generation, including serialization
+                    # errors, and make the missing live-data coverage explicit.
+                    with setting.context(test_card_disable=True):
+                        import_module_from_file(file)
+                    self.skipTest(UNAVAILABLE_DATASET_PREPARATIONS[relative_file])
                 try:
                     import_module_from_file(file)
                 except Exception as e:
