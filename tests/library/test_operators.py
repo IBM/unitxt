@@ -5,6 +5,7 @@ import warnings
 from collections import Counter
 from typing import Any
 
+from unitxt.artifact import sanitize_catalog_identifier
 from unitxt.error_utils import UnitxtError
 from unitxt.formats import SystemFormat
 from unitxt.metrics import MetricsList
@@ -15,6 +16,7 @@ from unitxt.operators import (
     ApplyMetric,
     ApplyOperatorsField,
     ApplyStreamOperatorsField,
+    ArtifactFetcherMixin,
     CastFields,
     CollateInstances,
     CollateInstancesByField,
@@ -69,6 +71,40 @@ from unitxt.test_utils.operators import (
 )
 
 from tests.utils import UnitxtTestCase
+
+
+class TestGetArtifactOverrides(UnitxtTestCase):
+    def setUp(self):
+        ArtifactFetcherMixin._artifacts_cache.clear()
+        self.addCleanup(ArtifactFetcherMixin._artifacts_cache.clear)
+
+    def test_overrides_are_applied(self):
+        name, overrides = sanitize_catalog_identifier(
+            "metrics.f1_macro[ignore_case=False]"
+        )
+        artifact = ArtifactFetcherMixin.get_artifact(name, overwrite_kwargs=overrides)
+        self.assertFalse(artifact.ignore_case)
+
+    def test_overrides_do_not_poison_the_cache_for_the_plain_artifact(self):
+        plain_before = ArtifactFetcherMixin.get_artifact("metrics.f1_macro")
+        self.assertTrue(plain_before.ignore_case)
+
+        name, overrides = sanitize_catalog_identifier(
+            "metrics.f1_macro[ignore_case=False]"
+        )
+        overridden = ArtifactFetcherMixin.get_artifact(name, overwrite_kwargs=overrides)
+        self.assertFalse(overridden.ignore_case)
+
+        plain_after = ArtifactFetcherMixin.get_artifact("metrics.f1_macro")
+        self.assertTrue(
+            plain_after.ignore_case,
+            "an overridden fetch must not be served from, or written to, "
+            "the cache entry of the plain artifact",
+        )
+
+    def test_without_overrides_behaves_as_before(self):
+        artifact = ArtifactFetcherMixin.get_artifact("metrics.accuracy")
+        self.assertIsNotNone(artifact)
 
 
 class TestOperators(UnitxtTestCase):

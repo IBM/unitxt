@@ -1,3 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
 recipe="card=cards.sst2,template=templates.classification.multi_class.title,num_demos=1,demos_pool_size=10,loader_limit=100"
 model="microsoft/phi-1_5"
 
@@ -9,7 +12,7 @@ helm-run \
 model=$(echo "$model" | sed 's/\//_/g')
 results_file="benchmark_output/runs/v1/unitxt:$recipe,model=$model/stats.json"
 if [ ! -f "$results_file" ]; then
-  echo "Error: Helm run did not produce the expected rsults file: $results_file." >&2
+  echo "Error: Helm run did not produce the expected results file: $results_file." >&2
   exit 1
 fi
 

@@ -20,9 +20,16 @@ with open(args.main_perf_file) as openfile:
 with open(args.pr_perf_file) as openfile:
     pr_perf = json.load(openfile)
 
+if main_perf["dataset_query"] != pr_perf["dataset_query"] or main_perf.get(
+    "excluded_bluebench_subsets", {}
+) != pr_perf.get("excluded_bluebench_subsets", {}):
+    sys.exit("Cannot compare performance for different dataset queries or exclusions.")
+
 print(f'dataset_query = "{main_perf["dataset_query"]}"')
+for subset, reason in main_perf.get("excluded_bluebench_subsets", {}).items():
+    print(f"Excluded BlueBench subset: {subset} ({reason})")
 print(
-    f'Time to fetch the needed datasets from their hubs and save them in the local file-system: {round(max(main_perf["load_data_time"], pr_perf["load_data_time"]),3)} seconds'
+    f"Time to fetch the needed datasets from their hubs and save them in the local file-system: {round(max(main_perf['load_data_time'], pr_perf['load_data_time']), 3)} seconds"
 )
 print(f"used_eager_mode in main = {main_perf['used_eager_mode']}")
 print(f"used_eager_mode in PR = {pr_perf['used_eager_mode']}")
