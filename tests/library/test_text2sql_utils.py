@@ -9,8 +9,43 @@ from unitxt.text2sql_utils import (
     InMemoryDatabaseConnector,
     LocalSQLiteConnector,
     RemoteDatabaseConnector,
+    sqlglot_optimized_equivalence,
 )
 from unitxt.types import SQLDatabase
+
+
+class TestSQLGlotOptimizedEquivalence(unittest.TestCase):
+    def test_equivalent_queries_without_schema(self):
+        cases = [
+            (
+                "SELECT name FROM employees WHERE department = 'Sales'",
+                "SELECT name FROM employees WHERE department = 'Sales';",
+            ),
+            (
+                "SELECT name FROM employees WHERE salary > 100 AND department = 'Sales'",
+                "SELECT name FROM employees WHERE department = 'Sales' AND salary > 100",
+            ),
+        ]
+        for expected, generated in cases:
+            with self.subTest(expected=expected, generated=generated):
+                self.assertEqual(sqlglot_optimized_equivalence(expected, generated), 1)
+
+    def test_different_queries_without_schema(self):
+        expected = "SELECT name FROM employees WHERE department = 'Sales'"
+        for generated in [
+            "SELECT name FROM employees WHERE department = 'Engineering'",
+            "SELECT salary FROM employees WHERE department = 'Sales'",
+        ]:
+            with self.subTest(generated=generated):
+                self.assertEqual(sqlglot_optimized_equivalence(expected, generated), 0)
+
+    def test_invalid_query(self):
+        self.assertEqual(
+            sqlglot_optimized_equivalence(
+                "SELECT name FROM employees", "SELECT * FROM"
+            ),
+            0,
+        )
 
 
 class TestRemoteDatabaseConnector(unittest.TestCase):

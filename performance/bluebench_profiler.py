@@ -31,10 +31,25 @@ os.environ["UNITXT_ALLOW_UNVERIFIED_CODE"] = "True"
 os.environ["UNITXT_DISABLE_HF_DATASETS_CACHE"] = "False"
 
 dataset_query = "benchmarks.bluebench[loader_limit=30,splits=[test]]"
+# The CFPB 2023 CSV export was retired. Keep the public benchmark intact,
+# but omit this unavailable dataset from both sides of the performance check.
+BLUEBENCH_EXCLUDED_SUBSETS = {
+    "product_help.cfpb_product_2023": "CFPB CSV export was retired (HTTP 400)",
+}
 # dataset_query = ["card=cards.cola", "card=cards.wnli"]
 # dataset_query = "recipes.bluebench.knowledge.mmlu_pro_math"
 # dataset_query = "card=cards.rag.documents.clap_nq.en"     # assaf's example
 # dataset_query = "card=cards.cola"
+
+
+def load_profile_recipe(dataset_query: str, **kwargs):
+    recipe = load_recipe(dataset_query, **kwargs)
+    if recipe.__id__ == "benchmarks.bluebench":
+        for path in BLUEBENCH_EXCLUDED_SUBSETS:
+            scenario, subset = path.split(".")
+            if scenario in recipe.subsets:
+                recipe.subsets[scenario].subsets.pop(subset, None)
+    return recipe
 
 
 class WaterMarkGenerator(Dataclass):
@@ -123,7 +138,7 @@ class BlueBenchProfiler:
         current_loader_cache_size = settings.loader_cache_size
         settings.loader_cache_size = 1000  # cover all needs
         t0 = time()
-        recipe = load_recipe(dataset_query, **kwargs)
+        recipe = load_profile_recipe(dataset_query, **kwargs)
         t0_5 = time()
         # exhaust recipe to ensure all data is loaded, and hopefully saved in the expanded loader-cache
         ms = recipe()
@@ -167,7 +182,7 @@ def profile_benchmark():
     bluebench_profiler = BlueBenchProfiler()
     queries = dataset_query if isinstance(dataset_query, list) else [dataset_query]
     for dsq in queries:
-        dataset = load_dataset(dataset_query=dsq)
+        dataset = load_dataset(dataset_query=load_profile_recipe(dsq))
         model = bluebench_profiler.profiler_instantiate_model()
         if isinstance(dataset, dict):
             if "test" in dataset:
@@ -280,6 +295,7 @@ def main():
         dict_to_print["performance.prof file"] = cprofile_dict["performance.prof file"]
 
     dict_to_print["dataset_query"] = dataset_query
+    dict_to_print["excluded_bluebench_subsets"] = BLUEBENCH_EXCLUDED_SUBSETS
     dict_to_print["used_eager_mode"] = settings.use_eager_execution
 
     # Write the profiling results to the JSON file (user-specified)
