@@ -96,7 +96,10 @@ and on every open PR at once.
 So the install warns and skips instead, and the jobs carry on. The tests that
 need the package already skip themselves when it is absent, via
 `requires_llmevalkit` in `tests/library/test_metrics.py`, so the suite stays
-green and simply covers less. The trade is deliberate and worth knowing about:
+green and simply covers less. The example runner also reports the two
+`evaluate_tool_calling_with_reflection*.py` examples as skipped when
+`llmevalkit` is absent, and runs them normally when it is installed.
+The trade is deliberate and worth knowing about:
 **a green run does not by itself prove the `llmevalkit` metrics were
 exercised.** Check the job for a `GHES unreachable, install skipped` warning, or
 the test output for skipped `Reflection*` tests, when that matters.

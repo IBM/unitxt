@@ -3,6 +3,7 @@ import os
 import sys
 import time
 from datetime import timedelta
+from importlib.util import find_spec
 
 from unitxt.logging_utils import get_logger
 from unitxt.settings_utils import get_constants, get_settings
@@ -80,6 +81,12 @@ tested_files = [
 ]
 logger.critical(f"Testing example files: {tested_files}")
 
+# CI may skip installing this internal package when GHES or secrets are unavailable.
+_llmevalkit_examples = {
+    "evaluate_tool_calling_with_reflection.py",
+    "evaluate_tool_calling_with_reflection_and_correction.py",
+}
+
 
 class TestExamples(UnitxtExamplesTestCase):
     def test_examples(self):
@@ -100,6 +107,11 @@ class TestExamples(UnitxtExamplesTestCase):
 
             start_time = time.time()
             with self.subTest(file=file_name):
+                if (
+                    file_name in _llmevalkit_examples
+                    and find_spec("llmevalkit") is None
+                ):
+                    self.skipTest("requires llmevalkit, which is not installed")
                 try:
                     _original_stdout = sys.stdout
                     sys.stdout = open(os.devnull, "w")
