@@ -48,6 +48,20 @@ Before moving to a newer image, check that:
 - the image ships every Python version these workflows pin, and
 - `pytrec-eval` builds on it (or the dependency has been updated or dropped).
 
+## HELM integration uses the checkout
+
+The HELM job runs Python 3.10 with HELM 0.5.16, whose Unitxt adapter calls
+`unitxt.load_dataset` and `unitxt.evaluate`. Unitxt is installed in editable mode
+from the checkout so the integration exercises the PR's code and catalog.
+Python 3.9 selects HELM 0.5.9, which instead downloads the published
+`unitxt/data` script from Hugging Face and can fail on incompatibilities already
+fixed in this repository.
+
+HELM is pinned to keep this external integration reproducible. When updating it,
+run `utils/run_helm.sh` with the new version. The other jobs retain coverage for
+Unitxt's older supported Python versions. CPU PyTorch wheels avoid installing
+CUDA libraries on the CPU-only runner.
+
 ## Diagnosing the internal `LLMEvalKit` install
 
 `unittests`, `eager`, `preparation` and `examples` install the internal
