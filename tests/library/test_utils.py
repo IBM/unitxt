@@ -1,4 +1,7 @@
 import copy
+import json
+import os
+import tempfile
 import threading
 import time
 
@@ -9,6 +12,7 @@ from unitxt.utils import (
     deep_copy,
     is_module_available,
     is_package_installed,
+    load_json,
     recursive_copy,
     recursive_deep_copy,
     recursive_shallow_copy,
@@ -18,6 +22,42 @@ from unitxt.utils import (
 )
 
 from tests.utils import UnitxtTestCase
+
+
+class TestLoadJson(UnitxtTestCase):
+    def test_error_omits_file_contents(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "secret.env")
+            canary = "CANARY-must-not-appear-in-the-error-message"
+            with open(path, "w") as handle:
+                handle.write(canary)
+
+            with self.assertRaises(RuntimeError) as ctx:
+                load_json(path)
+
+            self.assertNotIn(canary, str(ctx.exception))
+
+    def test_error_still_identifies_the_file_and_position(self):
+        """The message must stay useful for debugging a broken catalog file."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "broken.json")
+            with open(path, "w") as handle:
+                handle.write('{"a": 1,,}')
+
+            with self.assertRaises(RuntimeError) as ctx:
+                load_json(path)
+
+            message = str(ctx.exception)
+            self.assertIn("broken.json", message)
+            self.assertIn("line", message)
+
+    def test_load_json_parses_valid_json(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "ok.json")
+            with open(path, "w") as handle:
+                json.dump({"__type__": "accuracy", "n": 1}, handle)
+
+            self.assertEqual(load_json(path), {"__type__": "accuracy", "n": 1})
 
 
 class CustomObject:
