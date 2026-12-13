@@ -105,6 +105,11 @@ A malformed or rejected key still fails the job, because those are
 misconfigurations in this repository rather than outages, and silently skipping
 them would hide a broken secret indefinitely.
 
+Catalog preparation writes the two reflection metric definitions without
+initializing their optional runtime. Loading those entries for evaluation still
+checks for `llmevalkit`; the dedicated library tests exercise them when it is
+installed.
+
 Note that a successful `ssh -T git@<host>` exits non-zero and prints a greeting,
 so the auth check matches that message rather than the exit status, and pins
 itself to the deploy key with `-i`/`IdentitiesOnly=yes` so no other key can
