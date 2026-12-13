@@ -3,12 +3,16 @@ import os
 import tempfile
 import warnings
 
+from unitxt import artifact as artifact_module
 from unitxt.artifact import (
     Artifact,
     ArtifactLink,
+    IllegalCatalogNameError,
+    _catalog_name_index,
     fetch_artifact,
     get_artifacts_data_classification,
     reset_artifacts_json_cache,
+    sanitize_catalog_identifier,
 )
 from unitxt.card import TaskCard
 from unitxt.catalog import add_link_to_catalog, add_to_catalog, get_from_catalog
@@ -41,6 +45,21 @@ class ArtifactReferencing(Artifact):
 
 
 class TestArtifact(UnitxtTestCase):
+    def test_fetch_artifact_loads_from_a_file_path(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "my_metric.json")
+            with open(path, "w") as handle:
+                json.dump({"__type__": "accuracy"}, handle)
+
+            artifact, catalog = fetch_artifact(path)
+            self.assertIsInstance(artifact, Accuracy)
+            self.assertIsNone(catalog)
+
+    def test_fetch_artifact_loads_from_a_catalog_name(self):
+        artifact, catalog = fetch_artifact("metrics.accuracy")
+        self.assertIsNotNone(artifact)
+        self.assertIsNotNone(catalog)
+
     def test_artifact_loading_with_artifact_file_reference(self):
         # Create a temporary directory
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -653,3 +672,108 @@ class TestArtifact(UnitxtTestCase):
             ],
         )
         add_to_catalog(recipe, "temp_recipe_name", overwrite=True)
+
+
+class TestSanitizeCatalogIdentifierRejectsPaths(UnitxtTestCase):
+    def test_rejects_unsafe_references(self):
+        unsafe_references = [
+            "/etc/passwd",
+            "/tmp/secret.txt",
+            "/var/run/secrets/token",
+            "../../etc/passwd",
+            "../catalog/thing.json",
+            "metrics.accuracy/../../etc/passwd",
+            r"C:\windows\win.ini",
+            r"..\..\secret.txt",
+            "~/.ssh/id_rsa",
+            "./relative.json",
+            "/",
+            "",
+            "metrics\x00.accuracy",
+            "http://evil.example/x.json",
+        ]
+        for name in unsafe_references:
+            with self.subTest(name=name):
+                with self.assertRaises(IllegalCatalogNameError):
+                    sanitize_catalog_identifier(name)
+
+    def test_rejects_malformed_brackets(self):
+        """Malformed names must raise the documented error type."""
+        for name in ("metrics.accuracy[unclosed", "a]b[c", "metrics.x]"):
+            with self.subTest(name=name):
+                with self.assertRaises(IllegalCatalogNameError):
+                    sanitize_catalog_identifier(name)
+
+    def test_rejects_non_strings(self):
+        for value in (None, 123, ["metrics.accuracy"], {"a": 1}):
+            with self.subTest(value=value):
+                with self.assertRaises(IllegalCatalogNameError):
+                    sanitize_catalog_identifier(value)
+
+    def test_rejects_a_real_artifact_file_path(self):
+        """Even a genuine artifact file is not a catalog identifier."""
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "metric.json")
+            with open(path, "w") as handle:
+                json.dump({"__type__": "accuracy"}, handle)
+
+            self.assertTrue(Artifact.is_artifact_file(path))
+            with self.assertRaises(IllegalCatalogNameError):
+                sanitize_catalog_identifier(path)
+
+    def test_error_names_the_offending_value(self):
+        with self.assertRaises(IllegalCatalogNameError) as ctx:
+            sanitize_catalog_identifier("/etc/passwd")
+        self.assertEqual(ctx.exception.name, "/etc/passwd")
+
+    def test_is_a_value_error(self):
+        self.assertTrue(issubclass(IllegalCatalogNameError, ValueError))
+
+
+class TestSanitizeCatalogIdentifierAcceptsNames(UnitxtTestCase):
+    def test_accepts_plain_catalog_names(self):
+        for name in ("metrics.accuracy", "metrics.rouge", "metrics.f1_macro"):
+            with self.subTest(name=name):
+                self.assertEqual(sanitize_catalog_identifier(name), (name, None))
+
+    def test_accepts_catalog_names_with_overrides(self):
+        name, overrides = sanitize_catalog_identifier(
+            "metrics.f1_macro[ignore_case=False]"
+        )
+        self.assertEqual(name, "metrics.f1_macro")
+        self.assertEqual(overrides, {"ignore_case": False})
+
+    def test_returns_the_catalogs_own_string_not_the_callers(self):
+        """The returned name must originate in the catalog, not caller input."""
+        requested = "".join(["metrics", ".", "accuracy"])
+        returned, _ = sanitize_catalog_identifier(requested)
+
+        self.assertEqual(returned, requested)
+        self.assertIsNot(returned, requested)
+        index = _catalog_name_index(artifact_module._catalog_name_generation)
+        self.assertIs(returned, index["metrics.accuracy"])
+
+    def test_strips_overrides_from_the_returned_name(self):
+        returned, overrides = sanitize_catalog_identifier(
+            "metrics.f1_macro[ignore_case=False]"
+        )
+        self.assertNotIn("[", returned)
+        self.assertEqual(returned, "metrics.f1_macro")
+        self.assertEqual(overrides, {"ignore_case": False})
+
+    def test_only_local_catalog_names_are_indexed(self):
+        """The index includes only names published by local catalogs."""
+        from unitxt.catalog import get_local_catalogs_paths, ls
+
+        index = _catalog_name_index(artifact_module._catalog_name_generation)
+        self.assertEqual(set(index), set(ls(to_file=os.devnull)))
+        self.assertTrue(get_local_catalogs_paths())
+
+    def test_rejects_names_the_catalogs_do_not_publish(self):
+        for name in (
+            "metrics.no_such_metric_zzz",
+            "not_a_real_namespace.thing",
+        ):
+            with self.subTest(name=name):
+                with self.assertRaises(IllegalCatalogNameError):
+                    sanitize_catalog_identifier(name)

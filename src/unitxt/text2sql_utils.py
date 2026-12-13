@@ -600,9 +600,17 @@ def sqlglot_optimized_equivalence(expected: str, generated: str) -> int:
     from sqlglot.optimizer import optimize
 
     try:
+        # This comparison has no database schema. SQLGlot can still optimize the
+        # queries, but cannot validate that their columns resolve to known tables.
         t_diff = diff(
-            optimize(parse_one(expected.lower()).sql(pretty=True)),
-            optimize(parse_one(generated.lower()).sql(pretty=True)),
+            optimize(
+                parse_one(expected.lower()).sql(pretty=True),
+                validate_qualify_columns=False,
+            ),
+            optimize(
+                parse_one(generated.lower()).sql(pretty=True),
+                validate_qualify_columns=False,
+            ),
         )
         sql_diff = sum(0 if (e.__class__.__name__ == "Keep") else 1 for e in t_diff)
 

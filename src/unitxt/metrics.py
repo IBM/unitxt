@@ -53,7 +53,6 @@ from .inference import (
     WMLInferenceEngineGeneration,
 )
 from .logging_utils import get_logger
-from .metric_utils import InstanceInput, MetricRequest, MetricResponse
 from .operator import (
     InstanceOperator,
     MultiStreamOperator,
@@ -69,7 +68,7 @@ from .stream import MultiStream, Stream
 from .text2sql_utils import SQLExecutionResult, SQLNonExecutionMetricResult
 from .type_utils import isoftype, parse_type_string, to_type_string
 from .types import ToolCall
-from .utils import deep_copy, recursive_copy, retry_connection_with_exponential_backoff
+from .utils import recursive_copy, retry_connection_with_exponential_backoff
 
 logger = get_logger()
 settings = get_settings()
@@ -5649,93 +5648,6 @@ class KPA(CustomF1):
 
     def should_ignore_element(self, element, additional_input):
         return element == "none"
-
-
-class RemoteMetric(StreamOperator, Metric):
-    """A metric that runs another metric remotely.
-
-    main_score: the score updated by this metric.
-    endpoint: the remote host that supports the remote metric execution.
-    metric_name: the name of the metric that is executed remotely.
-    api_key: optional, passed to the remote metric with the input, allows secure authentication.
-    """
-
-    main_score: str = None
-    endpoint: str
-    metric_name: str
-    api_key: str = None
-    data_classification_policy = ["public", "proprietary"]
-
-    @staticmethod
-    def wrap_inner_metric_pipeline_metric(
-        metric_pipeline: MetricPipeline,
-        remote_metrics_endpoint: str,
-    ) -> MetricPipeline:
-        """Wrap the inner metric in a MetricPipeline with a RemoteMetric.
-
-        When executing the returned MetricPipeline, the inner metric will be computed
-        remotely (pre and post processing steps in the MetricPipeline will be computed locally).
-        """
-        local_inner_metric = metric_pipeline.metric
-        metric_pipeline = deep_copy(
-            metric_pipeline
-        )  # To avoid unintentional changes to the catalog contents
-        metric_pipeline.metric = RemoteMetric(
-            main_score=local_inner_metric.main_score,
-            metric_name=local_inner_metric.__id__,
-            endpoint=remote_metrics_endpoint,
-        )
-        return metric_pipeline
-
-    def get_metric_url(self) -> str:
-        return f"{self.endpoint}/{self.metric_name}"
-
-    def process(self, stream: Stream, stream_name: Optional[str] = None) -> Generator:
-        predictions, references, additional_inputs, instances = self.consume_stream(
-            stream
-        )
-        metric_request = self.create_metric_request(
-            predictions, references, additional_inputs
-        )
-        metric_response = self.get_metric_response(metric_request)
-        self.update_instance_scores(instances, metric_response.instances_scores)
-        self.set_global_score(instances, metric_response.global_score)
-        yield from instances
-
-    @staticmethod
-    def create_metric_request(predictions, references, additional_inputs):
-        instance_inputs = [
-            InstanceInput(
-                prediction=prediction,
-                references=reference,
-                additional_inputs=additional_input,
-            )
-            for prediction, reference, additional_input in zip(
-                predictions, references, additional_inputs
-            )
-        ]
-        return MetricRequest(instance_inputs=instance_inputs)
-
-    def get_metric_response(self, metric_request: MetricRequest) -> MetricResponse:
-        response = requests.post(
-            url=self.get_metric_url(),
-            json=metric_request.to_dict(),
-            headers={"Authorization": f"Bearer {self.api_key}"},
-        )
-        response.raise_for_status()
-        response_json = response.json()
-        return MetricResponse(**response_json)
-
-    def set_confidence_interval_calculation(self, return_confidence_interval: bool):
-        """Confidence intervals are always disabled for RemoteMetric.
-
-        No need to do anything.
-        """
-        pass
-
-    def set_n_resamples(self, n_resample):
-        """Since confidence intervals are always disabled for remote metrics, this is a no-op."""
-        pass
 
 
 def validate_subgroup_types(
