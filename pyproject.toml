@@ -70,13 +70,6 @@ docs = [
 helm = [
     "crfm-helm[unitxt]>=0.5.3"
 ]
-service = [
-    "torch==1.12.1",
-    "fastapi==0.109.0",
-    "uvicorn[standard]==0.27.0.post1",
-    "python-jose[cryptography]==3.3.0",
-    "transformers"
-]
 tests = [
     "bert_score",
     "transformers",
@@ -164,7 +157,6 @@ all = [
     "unitxt[dev]",
     "unitxt[docs]",
     "unitxt[helm]",
-    "unitxt[service]",
     "unitxt[tests]",
     "unitxt[ui]",
     "unitxt[watsonx]",
@@ -175,7 +167,6 @@ all = [
 [project.scripts]
 unitxt-explore = "unitxt.ui:launch"
 unitxt-assistant = "unitxt.assistant:launch"
-unitxt-metrics-service = "unitxt.service.metrics.main:start_metrics_http_service"
 unitxt-evaluate = "unitxt.evaluate_cli:main"
 unitxt-summarize = "unitxt.evaluate_cli:summarize_cli"
 
@@ -299,7 +290,6 @@ source = ["src"]
 omit = [
     "src/unitxt/inference.py",
     "src/unitxt/ui/*",
-    "src/unitxt/service/*",
     "src/unitxt/assistant/*",
     "src/unitxt/test_utils/*",
     "src/unitxt/dataset.py",
