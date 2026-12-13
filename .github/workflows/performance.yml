@@ -37,7 +37,8 @@ jobs:
     - name: Install Dependencies
       run: |
         curl -LsSf https://astral.sh/uv/install.sh | sh
-        uv pip install --system ".[tests,watsonx,inference-tests]"
+        # Keep imports bound to this checkout when switching between commits.
+        uv pip install --system -e ".[tests,watsonx,inference-tests]"
         uv pip install --system litellm
         uv pip install --system diskcache
 
@@ -61,7 +62,7 @@ jobs:
     - name: Checkout main branch
       uses: actions/checkout@v4
       with:
-        ref: main
+        ref: ${{ github.event.pull_request.base.sha }}
         clean: false
 
     - name: Run performance on main branch
@@ -71,7 +72,7 @@ jobs:
     - name: Checkout PR branch
       uses: actions/checkout@v4
       with:
-        ref: ${{ github.head_ref }}
+        ref: ${{ github.event.pull_request.head.sha }}
         clean: false
 
     - name: Run performance on PR branch
