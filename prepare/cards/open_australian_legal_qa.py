@@ -8,10 +8,15 @@ from unitxt.collections_operators import Wrap
 from unitxt.operators import Copy, ListFieldValues, Set, Shuffle
 from unitxt.test_utils.card import test_card
 
+# Download the small JSONL file in full, avoiding Hub split discovery and
+# streaming range reads while inferring the schema.
+dataset_url = "https://huggingface.co/datasets/isaacus/open-australian-legal-qa/resolve/main/qa.jsonl"
+
 card = TaskCard(
     loader=LoadHF(
-        path="umarbutler/open-australian-legal-qa",
-        name="default",
+        path="json",
+        data_files={"train": dataset_url},
+        streaming=False,
     ),
     preprocess_steps=[
         SplitRandomMix(
@@ -50,8 +55,9 @@ add_to_catalog(
 
 card = TaskCard(
     loader=LoadHF(
-        path="umarbutler/open-australian-legal-qa",
-        name="default",
+        path="json",
+        data_files={"train": dataset_url},
+        streaming=False,
     ),
     preprocess_steps=[
         SplitRandomMix(
