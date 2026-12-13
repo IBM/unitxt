@@ -27,6 +27,7 @@ jobs:
       HF_HUB_DOWNLOAD_TIMEOUT: 60
       HF_HUB_ETAG_TIMEOUT: 60
       TQDM_DISABLE: "True"
+      HF_TOKEN: ${{ secrets.UNITXT_READ_HUGGINGFACE_HUB_FOR_TESTS }}
     steps:
     - uses: actions/checkout@v4
 
@@ -42,17 +43,11 @@ jobs:
         uv pip install --system litellm
         uv pip install --system diskcache
 
-    - name:  Hugging Face Login
-      env:
-        HF_TOKEN_FOR_TESTS: ${{ secrets.UNITXT_READ_HUGGINGFACE_HUB_FOR_TESTS }}
+    - name: Report missing Hugging Face token
       run: |
-        if [ -z "$HF_TOKEN_FOR_TESTS" ]; then
-          echo "::notice title=Hugging Face login skipped::No token available (fork or Dependabot run); continuing unauthenticated, which may hit Hub rate limits."
-          exit 0
+        if [ -z "$HF_TOKEN" ]; then
+          echo "::notice title=Hugging Face token unavailable::No token available (fork or Dependabot run); continuing unauthenticated, which may hit Hub rate limits."
         fi
-        for i in {1..5}; do
-          huggingface-cli login --token "$HF_TOKEN_FOR_TESTS" && break || sleep $((2 ** i));
-        done
     - name: Prepare the dirs for performance evaluation in main
       run: |
         mkdir -p performance_action
