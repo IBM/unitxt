@@ -203,10 +203,23 @@ class Statistic:
         return nan_std([result[idx] for result in self._history])
 
 
+def constant_binary_exact_interval(value: float, n: int, confidence_level: float):
+    """Exact (Clopper-Pearson) two-sided interval for n scores that are all `value`, 0.0 or 1.0.
+
+    For k = n successes the interval is [(alpha/2) ** (1/n), 1]; for k = 0 it is
+    [0, 1 - (alpha/2) ** (1/n)], with alpha = 1 - confidence_level.
+    """
+    bound = ((1 - confidence_level) / 2) ** (1 / n)
+    return (bound, 1.0) if value == 1.0 else (0.0, 1.0 - bound)
+
+
 class ConfidenceIntervalMixin(Artifact):
     n_resamples: int = 1000
     confidence_level: float = 0.95
     ci_score_names: List[str] = None
+    # Names of scores that are the mean of 0/1 instance scores (a proportion). When all
+    # instance scores are identical, BCa is undefined and these get the exact interval.
+    ci_proportion_scores: List[str] = field(default_factory=list)
     return_confidence_interval: bool = True
     ci_method: str = "BCa"
     ci_paired: bool = True
@@ -251,9 +264,18 @@ class ConfidenceIntervalMixin(Artifact):
                 if (
                     statistic.std(i) == 0
                 ):  # When sample scores are identical "BCa" will fail (due to division by std 0)
-                    high = low = statistic.mean(
-                        i
-                    )  # In this case we will use the mean (as there is no variance)
+                    mean = statistic.mean(i)
+                    if metric in self.ci_proportion_scores and mean in (0.0, 1.0):
+                        # The score is the mean of 0/1 instance scores and all of them are
+                        # equal: a proportion k/n with k = 0 or k = n. Zero variance in the
+                        # sample does not mean zero uncertainty about the population rate,
+                        # so report the exact (Clopper-Pearson) interval.
+                        low, high = constant_binary_exact_interval(
+                            mean, len(data), self.confidence_level
+                        )
+                    else:
+                        # Other scores: use the mean (as there is no variance)
+                        high = low = mean
             result[f"{metric}_ci_low"] = float(low)
             result[f"{metric}_ci_high"] = float(high)
 
@@ -619,6 +641,7 @@ class ReductionInstanceMetric(
 
 class AccuracyFast(ReductionInstanceMetric[str, Dict[str, float]]):
     main_score = "accuracy"
+    ci_proportion_scores = ["accuracy"]
     reduction = MeanReduction()
 
     def map(
