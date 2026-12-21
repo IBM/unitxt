@@ -3198,6 +3198,64 @@ class TestConfidenceIntervals(UnitxtTestCase):
             expected_ci_high=f1_macro_high,
         )
 
+    def test_map_reduce_metric_confidence_interval_identical_binary_scores(self):
+        """When every instance score is 0 (or every one is 1), the interval is the exact Clopper-Pearson one, not [mean, mean]."""
+        # Reference values: scipy.stats.beta.ppf Clopper-Pearson bounds for k = n and k = 0.
+        for n, ci_low_all_correct in [(20, 0.8315665290169147), (5, 0.4781762498950185)]:
+            outputs = apply_metric(
+                metric=AccuracyFast(),
+                predictions=["A"] * n,
+                references=[["A"]] * n,
+            )
+            global_result = outputs[0]["score"]["global"]
+            self.assertEqual(global_result["accuracy"], 1.0)
+            self.assertAlmostEqual(
+                global_result["accuracy_ci_low"], ci_low_all_correct, places=6
+            )
+            self.assertEqual(global_result["accuracy_ci_high"], 1.0)
+            self.assertAlmostEqual(
+                global_result["score_ci_low"], ci_low_all_correct, places=6
+            )
+
+            outputs = apply_metric(
+                metric=AccuracyFast(),
+                predictions=["B"] * n,
+                references=[["A"]] * n,
+            )
+            global_result = outputs[0]["score"]["global"]
+            self.assertEqual(global_result["accuracy"], 0.0)
+            self.assertEqual(global_result["accuracy_ci_low"], 0.0)
+            self.assertAlmostEqual(
+                global_result["accuracy_ci_high"], 1 - ci_low_all_correct, places=6
+            )
+
+    def test_map_reduce_metric_confidence_interval_identical_binary_scores_confidence_level(
+        self,
+    ):
+        """The exact interval uses the configured confidence_level."""
+        outputs = apply_metric(
+            metric=AccuracyFast(confidence_level=0.9),
+            predictions=["A"] * 20,
+            references=[["A"]] * 20,
+        )
+        # Clopper-Pearson lower bound for 20/20 at 90% is 0.05 ** (1/20)
+        self.assertAlmostEqual(
+            outputs[0]["score"]["global"]["accuracy_ci_low"], 0.05 ** (1 / 20), places=9
+        )
+        self.assertEqual(outputs[0]["score"]["global"]["accuracy_ci_high"], 1.0)
+
+    def test_map_reduce_metric_confidence_interval_identical_non_binary_scores(self):
+        """Metrics that are not proportions (here squared errors that all equal 1.0) keep the [mean, mean] interval."""
+        outputs = apply_metric(
+            metric=MeanSquaredError(),
+            predictions=[2.0] * 10,
+            references=[[1.0]] * 10,
+        )
+        global_result = outputs[0]["score"]["global"]
+        self.assertEqual(global_result["mean_squared_error"], 1.0)
+        self.assertEqual(global_result["mean_squared_error_ci_low"], 1.0)
+        self.assertEqual(global_result["mean_squared_error_ci_high"], 1.0)
+
     def _test_confidence_interval(self, metric, expected_ci_low, expected_ci_high):
         """Test the calculation of confidence intervals for a given metric."""
         predictions = ["A", "B", "C", "D", "E"] * 20  # 100 predictions
