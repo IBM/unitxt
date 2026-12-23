@@ -672,7 +672,9 @@ class TestMetrics(UnitxtTestCase):
         predictions = [0.3, 0, 0.7, 0]
 
         global_target = 0.666666666666
-        global_target_neg = 0.8
+        # The all-negative partition has three true negatives and one
+        # missed positive, so negative-class F1 is 6/7.
+        global_target_neg = 6 / 7
         outputs = apply_metric(
             metric=metric, predictions=predictions, references=references
         )
