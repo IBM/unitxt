@@ -6261,38 +6261,76 @@ class BinaryMaxF1(F1Binary):
         predictions: List[List[float]],
         task_data: List[Dict],
     ) -> dict:
-        best_thr = -1
-        best_f1 = defaultdict(lambda: -1)
-        best_thr_neg = -1
-        best_f1_neg = defaultdict(lambda: -1)
-        thrs = {round(fp, 3) for fp in predictions}
-        for thr in thrs:
-            new_predictions = [
-                1.0 if float_prediction >= thr else 0.0
-                for float_prediction in predictions
-            ]
-            f1_results = super().compute(references, new_predictions, task_data)
+        if not predictions or len(references) != len(predictions):
+            raise ValueError("BinaryMaxF1 requires equally sized non-empty inputs")
+        predictions = [
+            p.item() if isinstance(p, np.generic) else p for p in predictions
+        ]
+        if not all(
+            isinstance(prediction, int) or math.isfinite(prediction)
+            for prediction in predictions
+        ):
+            raise ValueError("BinaryMaxF1 requires finite predictions")
 
-            f1 = f1_results["f1_binary"]
-            if f1 > best_f1["f1_binary"]:
-                best_f1 = f1_results.copy()
-                best_thr = thr
+        # At the smallest threshold all predictions are positive. When the
+        # threshold passes a score, transfer its entire tie group to negative.
+        ranked = sorted(zip(predictions, (int(r[0]) for r in references)))
+        tp = sum(label for _, label in ranked)
+        fp = len(ranked) - tp
+        tn = fn = 0
+        best_f1 = best_f1_neg = -1.0
+        result = {}
 
-            f1_neg = f1_results["f1_binary_neg"]
-            if f1_neg > best_f1_neg["f1_binary_neg"]:
-                best_f1_neg = f1_results.copy()
-                best_thr_neg = thr
+        def update(threshold):
+            nonlocal best_f1, best_f1_neg
+            for suffix, hits, extra, missed in (
+                ("", tp, fp, fn),
+                ("_neg", tn, fn, fp),
+            ):
+                denominator = 2 * hits + extra + missed
+                f1 = 2 * hits / denominator if denominator else 0.0
+                if f1 <= (best_f1_neg if suffix else best_f1):
+                    continue
+                if suffix:
+                    best_f1_neg = f1
+                else:
+                    best_f1 = f1
+                result[self.main_score + suffix] = f1
+                result["best_thr_maxf1" + suffix] = threshold
+                result["recall_at_max_f1" + suffix] = (
+                    hits / (hits + missed) if hits + missed else 0.0
+                )
+                result["precision_at_max_f1" + suffix] = (
+                    hits / (hits + extra) if hits + extra else 0.0
+                )
 
-        return {
-            self.main_score: best_f1["f1_binary"],
-            "best_thr_maxf1": best_thr,
-            f"{self.main_score}_neg": best_f1_neg["f1_binary_neg"],
-            "best_thr_maxf1_neg": best_thr_neg,
-            "recall_at_max_f1": best_f1["recall_binary"],
-            "recall_at_max_f1_neg": best_f1_neg["recall_binary_neg"],
-            "precision_at_max_f1": best_f1["precision_binary"],
-            "precision_at_max_f1_neg": best_f1_neg["precision_binary_neg"],
-        }
+        index = 0
+        while index < len(ranked):
+            threshold = ranked[index][0]
+            update(threshold)
+            while index < len(ranked) and ranked[index][0] == threshold:
+                if ranked[index][1]:
+                    tp -= 1
+                    fn += 1
+                else:
+                    fp -= 1
+                    tn += 1
+                index += 1
+
+        # Also consider the all-negative partition, which is missing when
+        # thresholds are restricted to observed predictions.
+        maximum = ranked[-1][0]
+        if isinstance(maximum, int):
+            endpoint = maximum + 1
+        else:
+            with np.errstate(over="ignore"):
+                endpoint = float(np.nextafter(float(maximum), np.inf))
+            if math.isinf(endpoint):
+                # No larger finite float exists. Keep the threshold strictly
+                # greater than the maximum without emitting Infinity in JSON.
+                endpoint = int(maximum) + 1
+        update(endpoint)
+        return result
 
 
 class BinaryAccuracy(InstanceMetric):
