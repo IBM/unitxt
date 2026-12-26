@@ -47,8 +47,9 @@ import zipfile
 from abc import abstractmethod
 from collections import Counter, defaultdict
 from dataclasses import field
-from itertools import zip_longest
+from itertools import islice, zip_longest
 from random import Random
+from sys import maxsize
 from typing import (
     Any,
     Callable,
@@ -2445,9 +2446,10 @@ class CollateInstances(StreamOperator):
     batch_size: int
 
     def process(self, stream: Stream, stream_name: Optional[str] = None) -> Generator:
-        stream = list(stream)
-        for i in range(0, len(stream), self.batch_size):
-            batch = stream[i : i + self.batch_size]
+        self.verify()
+        iterator = iter(stream)
+        batch_size = min(self.batch_size, maxsize)
+        while batch := list(islice(iterator, batch_size)):
             new_instance = {}
             for a_field in batch[0]:
                 if a_field == "data_classification_policy":
