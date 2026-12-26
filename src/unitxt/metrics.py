@@ -5472,17 +5472,16 @@ class RetrievalMetric(InstanceMetric):
     def compute(self, references: List[Any], prediction: Any, task_data: Dict) -> dict:
         # digest input
         pred_ids: List[Any] = prediction
-        ref_ids: List[Any] = list(dict.fromkeys(references[0]))
+        remaining_ref_ids = set(references[0])
+        n_refs = len(remaining_ref_ids)
 
-        # relevance_at_k: 1-based dictionary of indicators (0/1), telling whether
-        # the doc id retrieved at position k (assuming it is 1-based, so k starts
-        # from 1) is in the gold doc ids or not.
-        # For example, assuming that in the retrieved docs we have correct predictions
-        # at positions 2, 4 and 5 (1-based), the dict will look like:
-        # {1: 0, 2: 1, 3: 0, 4: 1, 5: 1, ...}
-        relevance_at_k = {
-            k + 1: 1 if doc_id in ref_ids else 0 for k, doc_id in enumerate(pred_ids)
-        }
+        # relevance_at_k: 1-based indicators of the first occurrence of each
+        # relevant document ID. Later repeats occupy their original rank but
+        # cannot count as additional retrieved relevant documents.
+        relevance_at_k = {}
+        for k, doc_id in enumerate(pred_ids, start=1):
+            relevance_at_k[k] = int(doc_id in remaining_ref_ids)
+            remaining_ref_ids.discard(doc_id)
 
         # relevance_sum_at_k: 1-based dictionary of counts, where the value at k determines
         # how many gold doc ids have been observed up to index k.
@@ -5498,7 +5497,6 @@ class RetrievalMetric(InstanceMetric):
         # recall_at_k: the recall of the top k retrieved documents. For example,
         # assuming that only 2 out of the 3 gold documents are in the top 5 results,
         # the value at 5 will be 2/3.
-        n_refs = len(ref_ids)
         recall_at_k = {
             k: value / n_refs if n_refs > 0 else 0
             for k, value in relevance_sum_at_k.items()
