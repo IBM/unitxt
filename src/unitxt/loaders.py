@@ -606,7 +606,7 @@ class LoadJsonFile(LoadWithPandas):
                     instances = dict_get(data, self.data_field)
                     if not isoftype(instances, List[Dict[str, Any]]):
                         raise UnitxtError(
-                            f"{self.data_field} of file {file} is not a list of dictionariess in LoadJsonFile loader"
+                            f"{self.data_field} of file {file} is not a list of dictionaries in LoadJsonFile loader"
                         )
                 else:
                     if isoftype(data, Dict[str, Any]):

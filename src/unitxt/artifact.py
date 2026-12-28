@@ -44,7 +44,7 @@ def is_name_legal_for_catalog(name):
 def verify_legal_catalog_name(name):
     assert is_name_legal_for_catalog(
         name
-    ), f'Artifict name ("{name}") should be alphanumeric. Use "." for nesting (e.g. myfolder.my_artifact)'
+    ), f'Artifact name ("{name}") should be alphanumeric. Use "." for nesting (e.g. myfolder.my_artifact)'
 
 
 class IllegalCatalogNameError(ValueError):
@@ -267,7 +267,7 @@ def get_closest_artifact_type(type):
 class UnrecognizedArtifactTypeError(ValueError):
     def __init__(self, type) -> None:
         maybe_class = "".join(word.capitalize() for word in type.split("_"))
-        message = f"'{type}' is not a recognized artifact 'type'. Make sure a the class defined this type (Probably called '{maybe_class}' or similar) is defined and/or imported anywhere in the code executed."
+        message = f"'{type}' is not a recognized artifact 'type'. Make sure the class that defines this type (Probably called '{maybe_class}' or similar) is defined and/or imported anywhere in the code executed."
         closest_artifact_type = get_closest_artifact_type(type)
         if closest_artifact_type is not None:
             message += f"\n\nDid you mean '{closest_artifact_type}'?"
@@ -668,7 +668,7 @@ class UnitxtArtifactNotFoundError(UnitxtError):
 def fetch_artifact(
     artifact_rep, overwrite_kwargs: Optional[Dict[str, Any]] = None
 ) -> Tuple[Artifact, Union[AbstractCatalog, None]]:
-    """Loads an artifict from one of possible representations.
+    """Loads an artifact from one of possible representations.
 
     (1) If artifact representation is already an Artifact object, return it.
     (2) If artifact representation is a string location of a local file, load the Artifact from the local file.

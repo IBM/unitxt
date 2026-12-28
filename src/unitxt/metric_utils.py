@@ -66,7 +66,7 @@ class FromPredictionsAndOriginalData(StreamInitializerOperator):
         for prediction, original in zip(predictions, references):
             if not isoftype(original, Dict[str, Any]):
                 raise Exception(
-                    f"The dataset passed for evaluation is not valid. Perhaps you passed a full dataset with multiple splits for evaluation instead of only the a single 'test' split. The offending instance: {original} "
+                    f"The dataset passed for evaluation is not valid. Perhaps you passed a full dataset with multiple splits for evaluation instead of only a single 'test' split. The offending instance: {original} "
                 )
 
             yield {**original, "prediction": prediction}

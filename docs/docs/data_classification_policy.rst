@@ -110,7 +110,7 @@ It should be a string representation of type `Dict[str, List[str]]`, where a key
 
 .. code-block:: bash
 
-    export UNITXT_DATA_CLASSIFICATION_POLICY '{ "metrics.llm_as_judge.rating.mistral_7b_instruct_v0_2_huggingface_template_mt_bench_single_turn": ["public","proprietary", "pii"], "processors.translate": ["public", "proprietry"]}'
+    export UNITXT_DATA_CLASSIFICATION_POLICY='{ "metrics.llm_as_judge.rating.mistral_7b_instruct_v0_2_huggingface_template_mt_bench_single_turn": ["public","proprietary", "pii"], "processors.translate": ["public", "proprietary"]}'
 
 
 

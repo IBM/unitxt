@@ -93,8 +93,8 @@ add_link_to_catalog(
 add_to_catalog(
     Task(
         __description__="""This is the Question Answering Task composed of question answer pair , without provided context.
-            The 'tasks.qa.with_context' should be used if there is no context.
-            By default, classifical Rouge metric is used , but list of additional applicable metrics can be found under 'metrics.qa' in the Unitxt catalog.
+            The 'tasks.qa.with_context' should be used if there is context.
+            By default, classical Rouge metric is used , but list of additional applicable metrics can be found under 'metrics.qa' in the Unitxt catalog.
             """,
         input_fields={"question": str},
         reference_fields={"answers": List[str]},

@@ -8,8 +8,8 @@ from unitxt.blocks import (
 add_to_catalog(
     Task(
         __description__="""This is a task corresponding to the response generation step of RAG pipeline.
-It assumes the input for is a set of questions and already retrieved contexts (documents or passsages).
-The model response answer is evaluated against a set of reference_answers and/or using referenceless metrics such as the faithfullness
+It assumes the input is a set of questions and already retrieved contexts (documents or passages).
+The model response answer is evaluated against a set of reference_answers and/or using referenceless metrics such as the faithfulness
 of the model answer to the provided context.
 
 This task is similar to 'task.qa.with_context' , but supports multiple contexts and is focused only on text.
