@@ -363,7 +363,7 @@ class DatasetRecipe(SourceSequentialOperator):
 
         if self.format is not None and not isinstance(self.format, Format):
             raise ValueError(
-                f"format parameter must be a list of of class derived from Format.  Got format = {self.format}"
+                f"format parameter must be a list of classes derived from Format.  Got format = {self.format}"
             )
         if self.template is None:
             raise ValueError(
@@ -712,7 +712,7 @@ class DatasetRecipe(SourceSequentialOperator):
 
         if self.template is None:
             raise ValueError(
-                "No template was specified in the the 'template' or 'template_card_index' recipe arguments, and no default templates are defined the card or task"
+                "No template was specified in the 'template' or 'template_card_index' recipe arguments, and no default templates are defined in the card or task"
             )
 
         if self.use_demos:

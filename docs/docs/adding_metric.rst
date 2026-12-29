@@ -9,7 +9,7 @@
 Metrics 
 =====================================
 
-Unitxt supports a large collection of built in metrics, from classifical ones such as
+Unitxt supports a large collection of built in metrics, from classical ones such as
 rouge, bleu, f1 to embedding based score like SentenceBert and Bert score, as well as
 llm as judges using local or API based models.
 
@@ -93,7 +93,7 @@ For example, the score list for an instance could be:
 The global scores are calculated over all instances.
 
 Metrics can also calculate confidence intervals for the global scores.
-This gives you an assessment of the inherient noise in the scores.  When you compare runs on same data, check if their confidence
+This gives you an assessment of the inherent noise in the scores.  When you compare runs on same data, check if their confidence
 intervals overlap. If so, the difference may not be statistically significant.
 
 .. code-block:: python
@@ -256,7 +256,7 @@ This is a global metric because it performs the calculation over all the instanc
     The score is close to 0, if the magnitude of the reference answer does not correlate with accuracy.
     The score is positive (up to 1), if predictions tend to be less accurate when reference values are smaller.
 
-    In most realistic cases, the score is likely to be zer or negative.
+    In most realistic cases, the score is likely to be zero or negative.
 
     """
     prediction_type = int
@@ -330,8 +330,8 @@ to the ``references`` field.  Then it runs the existing metric. Finally, it rena
     )
     add_to_catalog(metric, "metrics.token_overlap_with_context", overwrite=True)
 
-Adding a Hugginface metric
---------------------------
+Adding a Huggingface metric
+---------------------------
 
 Unitxt provides a simple way to wrap existing Huggingface metrics without the need to write code.
 This is done using the predefined :class:`HuggingfaceMetric <unitxt.metrics.HuggingfaceMetric>` class.

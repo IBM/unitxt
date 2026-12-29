@@ -50,7 +50,7 @@ An LLM as a Judge metric consists of several essential components:
 
 3. The criteria to evaluate the model's response. There are predefined criteria in the catalog and the user can also define a custom criteria.
    Each criteria specifies fine-grained options that help steer the model to evaluate the response more precisely.
-   For instance the critertion *metrics.llm_as_judge.direct.criteria.answer_relevance* quantifies how much the model's response is relevant to the user's question.
+   For instance the criterion *metrics.llm_as_judge.direct.criteria.answer_relevance* quantifies how much the model's response is relevant to the user's question.
    It has four options that the model can choose from and they are excellent, acceptable, could be improved and bad. Each option also has a description of itself and a score associated with it.
    The model uses these descriptions to identify which option the given response is closest to and returns them.
    The user can also specify their own custom criteria. An example of this is included under the section **Creating a custom criteria**.
