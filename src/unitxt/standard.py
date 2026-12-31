@@ -77,6 +77,7 @@ class CreateDemosPool(MultiStreamOperator):
         demos_pool = []
         input_fields_of_demos_pool = []
         not_selected_from_from_stream = []
+        num_scanned = 0
         for num_scanned, instance in enumerate(from_stream):
             if "input_fields" not in instance:
                 raise ValueError(f"'input_fields' field is missing from '{instance}'.")
