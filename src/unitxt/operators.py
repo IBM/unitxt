@@ -514,7 +514,7 @@ class InstanceFieldOperator(InstanceOperator):
                     ), f"In input argument 'field_to_field': {self.field_to_field}, two different fields: {ff} and {f} are mapped to field {tt}. Whether {ff} or {f} is processed last might impact end result."
             return
         raise ValueError(
-            "Input argument 'field_to_field': {self.field_to_field} is neither of type List{List[str]] nor of type Dict[str, str]."
+            f"Input argument 'field_to_field': {self.field_to_field} is neither of type List[List[str]] nor of type Dict[str, str]."
         )
 
     @abstractmethod
