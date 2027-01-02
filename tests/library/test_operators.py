@@ -2424,14 +2424,15 @@ label (str):
             "In input argument 'field_to_field': {'a': 'c', 'b': 'c'}, two different fields: a and b are mapped to field c. Whether a or b is processed last might impact end result.",
         )
 
+        operator = AddConstant(
+            field_to_field={"a", "c", "b"}, add=15, process_every_value=True
+        )
         with self.assertRaises(ValueError) as ve:
-            AddConstant(
-                field_to_field={"a", "c", "b"}, add=15, process_every_value=True
-            ).process(instance={"a": [1, 2, 3], "b": [11]})
+            operator.process(instance={"a": [1, 2, 3], "b": [11]})
 
         self.assertEqual(
             str(ve.exception),
-            "Input argument 'field_to_field': {self.field_to_field} is neither of type List{List[str]] nor of type Dict[str, str].",
+            f"Input argument 'field_to_field': {operator.field_to_field} is neither of type List[List[str]] nor of type Dict[str, str].",
         )
 
     def test_copy_paste_fields(self):
